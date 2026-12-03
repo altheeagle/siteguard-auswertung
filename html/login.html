@@ -37,8 +37,9 @@
                             </div>
                         </div>
                         <div class="form-check form-switch mb-3">
-                            <input class="form-check-input" type="checkbox" role="switch" id="encryption" checked>
-                            <label class="form-check-label" for="encryption">Verschlüsselte Verbindung</label>
+                            <input type="hidden" name="encryption" value="none">
+                            <input class="form-check-input" type="checkbox" name="encryption" value="ssl" role="switch" id="encryption" checked>
+                            <label class="form-check-label" for="encryption">Verschlüsselte Verbindung (SSL)</label>
                         </div>
                     </div>
 

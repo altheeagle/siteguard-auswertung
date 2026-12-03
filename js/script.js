@@ -258,6 +258,9 @@ async function mailAuditDone(id) {
 
         if (result.nextToken && metaTag) {
             metaTag.setAttribute('content', result.nextToken);
+            document.querySelectorAll('input[name="csrf_token"]').forEach((input) => {
+                input.value = result.nextToken;
+            });
         }
 
         removeAccordionElementByID(id);

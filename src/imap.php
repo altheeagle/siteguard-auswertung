@@ -82,6 +82,10 @@ use Webklex\PHPIMAP\ClientManager;
             try {
                 $this->client->connect();
             } catch (\Exception $e) {
+                // IMAP-Bibliothek wirft beim Verbindungsaufbau meist die einzige
+                // konkrete Ursache; ohne Logeintrag bleibt das auf dem Webspace
+                // nur als generischer Loginfehler sichtbar.
+                error_log('IMAP-Verbindung fehlgeschlagen: ' . $e->getMessage());
                 return false;
             }
 

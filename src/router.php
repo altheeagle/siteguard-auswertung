@@ -2,6 +2,13 @@
 namespace netzgrenze;
 
 class router {
+    private static function hasValidCsrfToken(array $post): bool {
+        return isset($_SESSION['csrf_token'], $post['csrf_token'])
+            && is_string($_SESSION['csrf_token'])
+            && is_string($post['csrf_token'])
+            && hash_equals($_SESSION['csrf_token'], $post['csrf_token']);
+    }
+
     public static function GET(string $path){
 
         if ($path == ''){
@@ -30,10 +37,10 @@ class router {
     public static function POST(string $path, array $post){
 
         if ($path == 'login'){
-            // if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
-            //     http_response_code(405); // Oder 403 Forbidden
-            //     die('Ungültiger CSRF-Token!');
-            // }
+            if (!self::hasValidCsrfToken($post)) {
+                http_response_code(403);
+                return 'Ungültiger CSRF-Token!';
+            }
 
             $config = require "config.php";
 
@@ -67,25 +74,20 @@ class router {
                 $_SESSION["encryption"] = $emailserver[0]["socketType"];
             }
 
-            if ($_POST["host"] !== ""){
-                $_SESSION["host"] = $_POST["host"];
+            if (!empty($post["host"])){
+                $_SESSION["host"] = trim($post["host"]);
             }
 
-            if ($_POST["port"] !== ""){
-                $_SESSION["port"] = $_POST["port"];
+            if (!empty($post["port"])){
+                $_SESSION["port"] = trim($post["port"]);
             }
 
-            if ($_POST["encryption"] !== ""){
-                switch ($_POST["encryption"]) {
-                    case 'on':
-                        $encryption = 'ssl';
-                        break;
-
-                    default:
-                        $encryption = 'none';
-                        break;
-                }
-                $_SESSION["encryption"] = $encryption;
+            // Checkboxen werden bei deaktiviertem Zustand nicht im POST übertragen.
+            if (array_key_exists("encryption", $post)) {
+                $_SESSION["encryption"] = in_array($post["encryption"], ['ssl', 'on'], true) ? 'ssl' : 'none';
+            } elseif (!isset($_SESSION["encryption"])) {
+                // Standardwert passend zur aktivierten SSL-Checkbox im Loginformular.
+                $_SESSION["encryption"] = 'ssl';
             }
 
 
@@ -96,7 +98,9 @@ class router {
             $loginresult = $imap->login();
 
             if ($loginresult){
-
+                // Nach erfolgreicher Authentifizierung den vor dem Login ausgegebenen
+                // Token erneuern, damit kein Session-Fixation-Token weiterverwendet wird.
+                $_SESSION['csrf_token'] = bin2hex(random_bytes(35));
 
                 $fields = [
                     'websitetitle' => 'Login erfolgreich',
@@ -127,9 +131,9 @@ class router {
 
         if ($path == 'logout'){
 
-            if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
-                http_response_code(405); // Oder 403 Forbidden
-                die('Ungültiger CSRF-Token!');
+            if (!self::hasValidCsrfToken($post)) {
+                http_response_code(403);
+                return 'Ungültiger CSRF-Token!';
             }
 
             $imap = new \netzgrenze\imap();
@@ -143,15 +147,17 @@ class router {
             $headers = getallheaders();
             $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? $headers['X-CSRF-TOKEN'] ?? '';
 
-            if (empty($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
+            if (!isset($_SESSION['csrf_token']) || !is_string($token) || $token === '' || !hash_equals($_SESSION['csrf_token'], $token)) {
                 header('Content-Type: application/json');
                 http_response_code(403);
                 echo json_encode(['error' => 'CSRF-Token ungültig oder fehlt.']);
                 exit;
             }
 
-            $imap = new \netzgrenze\imap();
+            // Token nach erfolgreicher Prüfung erneuern; der neue Token wird im
+            // JSON-Ergebnis an die Seite zurückgegeben.
             $_SESSION['csrf_token'] = bin2hex(random_bytes(35));
+            $imap = new \netzgrenze\imap();
 
             try {
                 $id = (int)json_decode($post["id"]);
