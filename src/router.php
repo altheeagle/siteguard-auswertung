@@ -43,11 +43,13 @@ class router {
             }
 
             $config = require "config.php";
+            $manualServerSettings = !empty(trim((string)($post["host"] ?? "")))
+                || !empty(trim((string)($post["port"] ?? "")));
 
             // \netzgrenze\utils::clog("$post: " . \json_encode($post));
 
             // E-Mail Server Daten ermitteln
-            if (empty($_SESSION["host"]) && empty($config["host"]) && empty($post["host"])) {
+            if (!$manualServerSettings && empty($config["host"])) {
                 // \netzgrenze\utils::clog("Autoconfig wird gesucht");
                 $emailserver = \netzgrenze\imap::getAutoconfigData($post['username']);
                 // \netzgrenze\utils::clog(\json_encode($emailserver));
@@ -83,11 +85,11 @@ class router {
             }
 
             // Checkboxen werden bei deaktiviertem Zustand nicht im POST übertragen.
-            if (array_key_exists("encryption", $post)) {
+            if ($manualServerSettings && array_key_exists("encryption", $post)) {
+                // Das Formular sendet die Checkbox auch bei eingeklappten Feldern;
+                // bei Autoconfig darf dieser Formular-Standard den ermittelten
+                // Verbindungstyp (z. B. STARTTLS) nicht überschreiben.
                 $_SESSION["encryption"] = in_array($post["encryption"], ['ssl', 'on'], true) ? 'ssl' : 'none';
-            } elseif (!isset($_SESSION["encryption"])) {
-                // Standardwert passend zur aktivierten SSL-Checkbox im Loginformular.
-                $_SESSION["encryption"] = 'ssl';
             }
 
 
