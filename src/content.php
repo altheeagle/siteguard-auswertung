@@ -47,7 +47,11 @@ class content {
 
 		if (isset($options['autoRedirect'])){
 			if ($options['autoRedirect'] == true){
-				$content = $content . PHP_EOL . content::autoRedirect($options['redirectUrl'], $options['redirectTime'], $options['redirectHidden']);
+				$content = $content . PHP_EOL . content::autoRedirect(
+                    $options['redirectUrl'] ?? '/',
+                    $options['redirectTime'] ?? false,
+                    $options['redirectHidden'] ?? false
+                );
 			} else {
 				$content = $content . PHP_EOL . '<a href="' . $options['redirectUrl'] . '">Zurück</a>';
 			}
@@ -250,6 +254,7 @@ class content {
 			'autoRedirect' => $options['autoRedirect'],
 			'redirectTime' => $options['redirectTime'],
 			'redirectUrl' => $options['redirectUrl'],
+            'redirectHidden' => $options['redirectHidden'] ?? false,
 		]);
 	}
 
