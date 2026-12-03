@@ -107,7 +107,7 @@ class router {
                 $fields = [
                     'websitetitle' => 'Login erfolgreich',
                     'successTitle' => 'Login erfolgreich',
-                    'successMessage' => 'Lade die E-Mails',
+                    'successMessage' => 'Lade E-Mails',
                 ];
                 $content = file_get_contents('html/success.html');
                 $options = [
